@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class FraudAnalyzer {
 
@@ -17,18 +18,13 @@ public class FraudAnalyzer {
     };
 
     public long countFrauds(){
-         return transactions
-                 .stream()
-                 .filter(Transaction::isFraud)
+         return fraudStream()
                  .count();
     }
 
 
     public List<Transaction> findTopHighesValueFrauds(int limit){
-        return  transactions
-                .stream()
-                .filter(Transaction::isFraud)
-                .sorted(Comparator.comparing(Transaction::amount).reversed())
+        return  highesFraudsStream()
                 .limit(limit)
                 .toList();
 
@@ -36,9 +32,7 @@ public class FraudAnalyzer {
 
 
     public List<String> findTopSuspiciousClients(int limit) {
-        return transactions.stream()
-                .filter(Transaction::isFraud)
-                .sorted(Comparator.comparing(Transaction::amount).reversed())
+        return highesFraudsStream()
                 .map(transaction -> transaction.origin().name())
                 .distinct()
                 .limit(limit)
@@ -46,17 +40,26 @@ public class FraudAnalyzer {
     }
 
     public BigDecimal calculateTotalFraudsLoss() {
-        return transactions
-                .stream()
-                .filter(Transaction::isFraud)
+        return fraudStream()
                 .map(transaction -> transaction.amount())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public Map<TransactionType,Long> countFraudsByType() {
-        return transactions
-                .stream()
-                .filter(Transaction::isFraud)
+        return fraudStream()
                 .collect(Collectors.groupingBy(Transaction::type, Collectors.counting()));
     }
+
+    private Stream<Transaction> fraudStream(){
+        return  transactions
+                .stream()
+                .filter(Transaction::isFraud);
+    }
+
+    private Stream<Transaction> highesFraudsStream(){
+        return fraudStream()
+                .sorted(Comparator.comparing(Transaction::amount).reversed());
+    }
+
+
 }
